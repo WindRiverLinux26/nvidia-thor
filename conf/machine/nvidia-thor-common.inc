@@ -27,6 +27,12 @@ MACHINE_EXTRA_RRECOMMENDS:append = " kernel-modules \
 	kernel-module-rtk-btusb \
 	kernel-module-snd-soc-rl6231 kernel-module-snd-soc-rt5640"
 
+# Firmware for NVIDIA's rtk_btusb Bluetooth driver (/lib/firmware/rtl8852cu_fw
+# and rtl8852cu_config).  linux-firmware-rtl8852 has the same firmware under a
+# different name (rtl_bt/*.bin), which rtk_btusb does not load.
+MACHINE_EXTRA_RRECOMMENDS:append = "${@bb.utils.contains('BUILD_NVIDIA_PROPRIETARY_PACKAGE', '1', \
+	' tegra-firmware-rtl8852', '', d)}"
+
 IMAGE_FSTYPES += "tar.bz2 ext4"
 IMAGE_INSTALL:append = " kernel-image-image"
 
