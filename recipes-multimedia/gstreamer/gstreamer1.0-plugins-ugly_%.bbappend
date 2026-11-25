@@ -1,0 +1,1 @@
+PACKAGECONFIG:append:nvidia-thor = " x264"
