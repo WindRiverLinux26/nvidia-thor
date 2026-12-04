@@ -1,0 +1,142 @@
+			NVIDIA Jetson AGX Thor Board Support Package
+
+
+Table of Contents
+=================
+
+1. Supported Boards
+2. Change History
+3. BSP Features
+4. BSP Notes
+
+
+1. Supported Boards
+===================
+
+This BSP supports the following boards:
+
+   + NVIDIA Jetson AGX Thor developer kit: Jetson T5000 module, 128GB (P3834-0008) +
+						   Jetson AGX Thor reference carrier board (P4071-0000)
+
+
+2. Change History
+=================
+  - 2026/12 (LINUXPG-3145): Wind River Linux 10.26. Standard and Preempt-rt based on
+				            NVIDIA JetPack 7.2.1, Jetson Linux 39.2.1 and OpenEmbedded for Tegra.
+
+
+3. BSP Features
+===============
+
+3.1 Supported Features
+----------------------
+
+The following hardware features are available on the Jetson AGX Thor developer
+kit. The BSP validation of each feature on this board is still in progress.
+
+  o Core
+	+ CPU: 14-core Arm Neoverse-V3AE 64-bit CPU, 64KB I-Cache and 64KB D-Cache,
+	       1MB L2 per core, 16MB shared system L3, up to 2.6 GHz
+	+ GPU: NVIDIA Blackwell architecture with 2560 CUDA cores and fifth-gen Tensor Cores,
+	       Multi-Instance GPU (MIG) with 10 TPCs, up to 1.57 GHz
+	+ AI Performance: up to 2070 FP4 TFLOPS (sparse)
+
+  o Engine
+	+ Vision Accelerator: 1x PVA v3
+	+ Video Encoder: 2x NVENC
+	+ Video Decoder: 2x NVDEC
+	+ Optical Flow Accelerator
+
+  o Memory
+	+ 128GB 256-bit LPDDR5X 273 GB/s
+
+  o Bus
+	+ 13 x I2C
+	+ 5 x I2S, 2 x Audio Hub (AHUB)
+	+ 4 x UART
+	+ 3 x SPI
+	+ 6 x PWM outputs
+	+ 4 x USB 2.0
+	+ 3 x USB 3.2
+	  Developer kit: 2 x USB-A (3.2 Gen2) and 2 x USB-C (3.2 Gen1, 5Gbps)
+	+ PCIe Gen5, 12 lanes in total, up to x8 per controller:
+		Root port only: C1 (x1) and C3 (x2)
+		Root port or endpoint: C2 (x1), C4 (x8) and C5 (x4)
+	  Developer kit: M.2 Key M slot with x4 PCIe Gen5,
+			 M.2 Key E slot with x1 PCIe (Gen5-capable controller;
+			 the carrier board specification gives card routing limits for Gen3 and Gen4 only)
+
+  o Network
+	+ Ethernet: 4 x 25GbE on the module.
+		    Developer kit: 1 x 5GbE RJ45 and 1 x QSFP28 (4 x 25GbE)
+	+ Wireless: M.2 Key E slot (WLAN/BT), Realtek RTL8852CE Wi-Fi
+		    and RTL8852CU Bluetooth
+
+  o Storage
+	+ NVMe card (developer kit: 1TB NVMe in the M.2 Key M slot)
+	+ SSD through USB 3.2
+	+ USB host
+
+  o Multimedia
+	+ Camera (developer kit): HSB camera via the QSFP28 slot, USB camera
+	+ Display: 4 x shared HDMI 2.1 on the module
+		   VESA DisplayPort 1.4a (HBR3, MST) on the module
+		   Developer kit: 1 x HDMI 2.0b and 1 x DisplayPort 1.4a
+
+  o Power Mgmt
+	+ CPU hotplug
+	+ CPU Frequency
+	+ GPU Frequency
+	+ Memory Frequency
+	+ Module power: 40 W to 130 W (configurable)
+
+  o Misc Devices
+    + GPIO
+    + HW Watchdog
+    + RTC (developer kit: RTC backup battery connector)
+    + Developer kit headers: 12-pin (2 x 6) automation header, JTAG (2 x 5-pin),
+      audio panel (2 x 5-pin), fan connector (12V, PWM, tach), LED
+
+3.2 Unsupported Features
+------------------------
+
+The following features are not supported and not validated:
+
+		x DMIC
+
+3.3 NVIDIA Supported Features
+-----------------------------
+
+The following features are supported by NVIDIA but have not been validated
+by Wind River on this BSP:
+
+  o Bus
+    + 4 x CAN (developer kit: one 26-pin (2 x 13) CAN header with 2 CAN ports)
+
+  o Multimedia
+	+ Camera (module):
+		Up to 6 cameras through 16 lanes MIPI CSI-2
+		Up to 32 cameras using Virtual Channels
+		C-PHY 2.1 (10.25 Gbps) or D-PHY 2.1 (40 Gbps)
+		Up to 20 cameras via HSB (Holoscan Sensor Bridge)
+
+
+4. BSP Notes
+============
+
+4.1 Target Notes
+----------------
+
+4.1.1 AGX Thor platform
+-----------------------
+
+NOTE: This BSP is only validated in the following environment with booting from
+NVMe, if used in a different environment it may run into unknown issues.
+
+4.1.1.1 Validated Board Info
+----------------------------
+
+		Processor:              NVIDIA Jetson T5000 (Jetson AGX Thor)
+		Board:                  NVIDIA Jetson AGX Thor Developer kit
+		BootLoader:             Jetson UEFI firmware
+		BootLoader Version:     39.2.1

@@ -1,0 +1,1503 @@
+		NVIDIA Jetson AGX Thor Board Support Package
+
+0. Catalogue
+============
+
+1. About this document
+2. BSP Kernel and Distros
+3. Board Specific Patches
+4. Build Instructions
+   4.1 Basic feature BSP
+   4.2 Full feature BSP
+5. Deploy Instructions
+   5.1 Install Host Prerequisites
+   5.2 Create Deploying Environment
+   5.3 Connect NVIDIA Thor Board with Host
+   5.4 Force Board into Recovery Mode
+   5.5 Burn images into NVIDIA Thor board
+6. Boot Instructions
+   6.1 Boot from Storage Device
+   6.2 Boot from Network
+7. Features
+   7.1 Power and Performance
+   7.2 System Monitoring Tool
+   7.3 CUDA
+   7.4 3D Graphics
+   7.5 Multimedia
+   7.6 DeepStream
+   7.7 NVIDIA Container Toolkit
+   7.8 CAN bus
+   7.9 Wi-Fi/BT
+   7.10 USB
+   7.11 NVME card
+   7.12 PCIe
+   7.13 OP-TEE
+   7.14 System Redundancy
+   7.15 System Update
+8. References
+9. Known Issues
+   9.1 dm-verity Limitation
+
+
+1. About this document
+======================
+
+This document describes common and non-hardware specific information.
+Please refer to README.hardware for hardware specific information.
+
+Dependencies
+------------
+This layer depends on the following layers supplied with Wind River Linux:
+  oe-core
+  wr-kernel
+  meta-tegra
+  meta-tegra-community
+
+Maintenance
+-----------
+This layer is maintained by Wind River Systems, Inc.
+Contact <support@windriver.com> or your support representative for more
+information on submitting changes.
+
+Building the nvidia-thor layer
+------------------------------
+This layer and its dependent layers should be added to bblayers.conf. This
+is done automatically when using the Wind River configure wrapper.
+
+License
+-------
+Copyright (C) 2026 Wind River Systems, Inc.
+
+Source code included in the tree for individual recipes is under the LICENSE
+stated in the associated recipe (.bb file) unless otherwise stated.
+
+The metadata is under the following license unless otherwise stated.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+2. BSP Kernel and Distros
+=========================
+
+The following table summarizes the valid Wind River Linux distros for this BSP.
+'Y' in each content cell stands for supported; 'N' stands for not supported:
+
+  +--------------+-------------+------------------+-------------------+--------------+
+  | valid/distro |   wrlinux   | wrlinux-graphics | wrlinux-installer | wrlinux-tiny |
+  +--------------+-------------+------------------+-------------------+--------------+
+  |    valid     |      Y      |        Y         |         N         |       N      |
+  +--------------+-------------+------------------+-------------------+--------------+
+
+For the supported kernel type for this BSP, please check the TARGET_SUPPORTED_KTYPES
+by running 'bitbake -e virtual/kernel | grep "^TARGET_SUPPORTED_KTYPES="'.
+
+
+3. Board Specific Patches
+=========================
+
+The list of kernel patches specific to this BSP can be found in the nvidia Thor layer under:
+nvidia-thor layer recipes-kernel/linux/tegra-kmeta/features/tegra
+
+
+4. Build Instructions
+=====================
+
+4.1 Basic feature BSP
+---------------------
+
+This basic BSP only supports some common devices. For example, network, USB, NVMe and so on.
+
+4.1.1 Setup BSP project
+-----------------------
+
+	--machine nvidia-thor-agx --distro wrlinux-graphics --dl-layers --accept-eula=yes
+
+4.1.2 Setup environment and create a build directory
+----------------------------------------------------
+
+	$ . environment-setup-x86_64-wrlinuxsdk-linux
+	$ . oe-init-build-env [<build>]
+
+4.1.3 Build project
+-------------------
+
+Build project with below command:
+
+	bitbake wrlinux-image-std-sato
+
+After building project completely, system booting images are in <project path>/build/tmp/deploy/images/<MACHINE>.
+
+4.2 Full feature BSP
+--------------------
+
+If users want to enable NVIDIA specific feature like CUDA, deepstream, tensorRT and so on, it needs to add
+additional packages into Yocto project. But because these packages are under the NVIDIA Proprietary license,
+they are not able to be integrated into WRLinux product by default. Based on this reason, users need to build
+NVIDIA BSP with network enabled environment so that these NVIDIA Proprietary packages are able to be downloaded
+during building project. About the detailed building steps, please refer to section 1 in README.proprietary.
+
+Note: If users want to integrate NVIDIA Proprietary package into their own product,
+      they MUST consult NVIDIA and their own legal department.
+
+5. Deploy Instructions
+======================
+
+5.1 Install Host Prerequisites
+------------------------------
+
+If image deployment will be performed from the host system, install the packages required by the flash scripts.
+
+  $ sudo apt update
+  $ sudo apt install bash bmap-tools cpp device-tree-compiler gdisk \
+		    libxml2-utils python3 tar udisks2 usbutils zstd
+
+5.2 Create Deploying Environment
+--------------------------------
+
+	Create deploying environment with below commands:
+
+	$ mkdir nvidia-deploy
+	$ cp <build output path>/wrlinux-image-std-sato-<MACHINE>.rootfs.tegraflash-tar.zst nvidia-deploy
+	$ cd nvidia-deploy
+	$ sudo tar -xvf wrlinux-image-std-sato-<MACHINE>.rootfs.tegraflash-tar.zst
+
+5.3 Connect NVIDIA Thor Board with Host
+---------------------------------------
+
+Assume that the host system is Ubuntu.
+
+Get the high quality USB Type-C cable shipped with NVIDIA Thor development kit, connect the
+USB Type-C end to J81 (the USB Type-C port next to the HDMI connector, which supports the force recovery mode)
+of NVIDIA Thor AGX board, connect another end to PC host.
+Connect the USB Type-C power supply to the other USB Type-C port (J82).
+
+5.4 Force Board into Recovery Mode
+----------------------------------
+
+<1> Power on NVIDIA Thor AGX board by turning on power supply.
+
+<2> Press and hold down the Force Recovery button.
+
+<3> Press and release RESET.
+
+<4> Release the RECOVERY button.
+
+<5> Run below command on host to check whether NVIDIA Thor AGX board enters into recovery mode successfully.
+
+    # lsusb -d 0955:
+    ......
+    Bus 003 Device 006: ID 0955:7026 NVIDIA Corp. APX
+    ......
+
+    If the host PC detects the above device, it indicates that the NVIDIA Thor AGX board enters recovery mode successfully.
+
+Note: user also can refer to below link with graphics introduction.
+      https://www.jetson-ai-lab.com/tutorials/yocto-on-jetson/
+      https://docs.nvidia.com/jetson/agx-thor-devkit/user-guide/latest/hardware_layout.html
+
+5.5 Burn images into NVIDIA Thor board
+--------------------------------------
+
+    Burn images into NVMe with below commands:
+
+    # cd nvidia-deploy
+    # sudo ./initrd-flash
+
+    After burning completely, there will be output as below:
+
+    .....
+    [flash_bsp_jetson-t264_die0]: [FlashImages(3232)] : flashExcept return code - None
+    [flash_bsp_jetson-t264_die0]: [flashFirmware(440)] :      in flashFirmware 
+    [flash_bsp_jetson-t264_die0]: [flashFirmware(451)] :  This is a l4t Run, Skipping FW flashing
+    [flash_bsp_jetson-t264]: start time  = 1796318547.665643
+    [flash_bsp_jetson-t264]: end time  = 1796318981.6313994
+    [flash_bsp_jetson-t264]: Total Time = 433.9657564163208
+    [flash_bsp_jetson-t264]: Image Flashing took 433.9657564163208
+    [flash_bsp_jetson-t264]: Flashing finished Successfully!!
+    Finished at 2026-12-03T11:29:41-06:00
+    Host-side log:              log.initrd-flash.2026-12-03-11.21.46
+
+
+6. Boot Instructions
+====================
+
+6.1 Boot from Storage Device
+----------------------------
+
+6.1.1 Boot from internal NVMe
+-----------------------------
+
+1) Connect cables and external devices to NVIDIA Thor AGX board
+
+   - Connect USB Type-C power supply with J82 of NVIDIA Thor AGX board.
+   - Connect ethernet cable with J85 of NVIDIA Thor AGX board.
+   - Connect DP/HDMI monitor with J104 of NVIDIA Thor AGX board.
+   - (Optional)Connect USB mouse and keyboard with J69 of NVIDIA Thor AGX board.
+
+2) Turn on the power supply
+
+3) Setup debug console
+   - Check the debug serial port on host PC
+     $ ls /dev/ttyACM*
+     ttyACM0
+     ttyACM1
+     ttyACM2
+     ttyACM3
+     If there are 4 ttyACM* device nodes listed, it indicates that the host PC detects the debug serial port.
+
+   - Setup debug serial port with below command:
+     $ sudo minicom -s
+     Enter the menu item of serial port setup, set the Serial Device as /dev/ttyACM0, and keep other
+     configurations as default value.
+
+4) Login WRLinux system
+   <MACHINE> login: root
+   root@<MACHINE>:~# uname -a
+   Linux <MACHINE> 6.18.59-yocto-standard #1 SMP PREEMPT Mon Nov 30 18:09:43 UTC 2026 aarch64 GNU/Linux
+
+6.2 Boot from Network
+---------------------
+
+6.2.1 Boot from PXE server
+--------------------------
+
+About PXE boot mode, there is detailed descriptions on NVIDIA official documents, please refer to below link:
+https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/SD/FlashingSupportJetsonThor.html#configuring-a-pxe-boot-server-for-uefi-bootloader-on-jetson
+https://elinux.org/Jetson/L4T/peripheral/#PXE_boot
+https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/SD/FlashingSupport.html#configuring-a-pxe-boot-server-for-uefi-bootloader-on-jetson
+
+
+7. Features
+===========
+
+7.1 Power and Performance
+-------------------------
+
+7.1.1 Statistics Tool
+---------------------
+
+During the development phase, it is often necessary to measure CPU, GPU, and memory usage, so that you can make sure the SoC is able to support
+all the applications running on NVIDIA Thor platform. So, NVIDIA provides the statistics tool to show important metrics of Thor platform.
+
+The "tegrastats" command is a tool that reports memory usage, GPU usage, CPU usage, and SOC temperature for NVIDIA Thor platform.
+Run this command, It will start printing the system statistics each second. If users need to customize the tegrastats behavior, it provides
+the following command-line options:
+
+root@<MACHINE>:~# tegrastats --help
+Usage: tegrastats [-option]
+Options:
+    --help                    : print this help screen
+    --interval <millisec>     : sample the information in <milliseconds>
+    --cpu_per_socket <numcpu> : display only the top <numcpu> by utilization per socket (default=6)
+                                applicable only for socket-based systems
+    --logfile  <filename>     : dump the output of tegrastats to <filename>
+    --load_cfg <filename>     : load the information from <filename>
+    --readall                 : collect all stats including performance intensive stats
+    --save_cfg <filename>     : save the information to <filename>
+    --start                   : run tegrastats as a daemon process in the background
+    --stop                    : stop any running instances of tegrastats
+    --verbose                 : print verbose message
+
+There is an example of output printed by tegrastats running on Thor AGX platform.
+
+11-30-2026 23:09:59 RAM 1972/125486MB (lfb 3x4MB) CPU [0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601] EMC_FREQ 1%@665 GR3D_FREQ @[0,0,0] NVENC0_FREQ @0 NVENC1_FREQ @0 NVDEC0_FREQ @0 NVDEC1_FREQ @0 NVJPG0_FREQ @0 VIC off OFA_FREQ @0 PVA0_FREQ off APE 300 cpu@31.625C/32.312C tj@33.062C/34.75C soc012@31.906C/32.843C gpu@34.687C/34.75C soc345@33.062C/33.718C VDD_GPU 0mW/1299mW/8666mW VDD_CPU_SOC_MSS 4327mW/5291mW/6300mW VIN_SYS_5V0 4807mW/5030mW/5417mW VIN 13895mW/15508mW/21848mW
+
+
+Below description helps users to interpret some of the metrics provided by tegrastats.
+
+Statistic                                   Description
+11-30-2026 23:09:59                         Date and time of the sample (MM-DD-YYYY HH:MM:SS).
+RAM 1972/125486MB (lfb 3x4MB)               1972 MB of RAM is in use and 125486 MB is available for applications. The largest free
+                                            block (lfb) is 4 MB, and there are 3 free blocks of that size.
+CPU [0%@2601,...,0%@2601]                   One X%@Y value per CPU core (14 on Thor): the load in percent and the frequency in MHz.
+                                            Here every core has 0% load at 2601 MHz. A core shows off when it is powered down.
+EMC_FREQ 1%@665                             1% of the External Memory Controller bandwidth is used, and it is running at 665 MHz.
+GR3D_FREQ @[0,0,0]                          Frequency in MHz of each of the three GPCs of the Thor GPU; all three are at 0 MHz here.
+                                            The form X%@[Y,Y,Y] also shows the GPU load.
+NVENC0_FREQ @0                              Video encoder 0 is running at 0 MHz. The form X%@Y also shows the load.
+NVENC1_FREQ @0                              Video encoder 1 is running at 0 MHz. The form X%@Y also shows the load.
+NVDEC0_FREQ @0                              Video decoder 0 is running at 0 MHz. The form X%@Y also shows the load.
+NVDEC1_FREQ @0                              Video decoder 1 is running at 0 MHz. The form X%@Y also shows the load.
+NVJPG0_FREQ @0                              JPEG encoder/decoder engine 0 is running at 0 MHz.
+VIC off                                     The Video Image Compositor, which does video post-processing, is off.
+OFA_FREQ @0                                 The Optical Flow Accelerator is running at 0 MHz.
+PVA0_FREQ off                               The Programmable Vision Accelerator 0 is off.
+APE 300                                     The Audio Processing Engine is running at 300 MHz.
+cpu@31.625C/32.312C                         CPU temperature: current 31.625 C, maximum 32.312 C. All temperatures are in degrees
+                                            Celsius, current/maximum. The current value is read from
+                                            /sys/class/thermal/thermal_zone<N>/temp (in millidegrees), and the block name from
+                                            thermal_zone<N>/type without the -thermal suffix (for example cpu-thermal).
+tj@33.062C/34.75C                           Junction temperature (Tj): current 33.062 C, maximum 34.75 C.
+soc012@31.906C/32.843C                      SoC thermal zone soc012: current 31.906 C, maximum 32.843 C.
+gpu@34.687C/34.75C                          GPU temperature: current 34.687 C, maximum 34.75 C.
+soc345@33.062C/33.718C                      SoC thermal zone soc345: current 33.062 C, maximum 33.718 C.
+VDD_GPU 0mW/1299mW/8666mW                   GPU power rail: current 0 mW, average 1299 mW, maximum 8666 mW. All power values
+                                            are in milliwatts, current/average/maximum.
+VDD_CPU_SOC_MSS 4327mW/5291mW/6300mW        CPU, SoC and memory subsystem power rail: current 4327 mW, average 5291 mW,
+                                            maximum 6300 mW.
+VIN_SYS_5V0 4807mW/5030mW/5417mW            5 V system supply: current 4807 mW, average 5030 mW, maximum 5417 mW.
+VIN 13895mW/15508mW/21848mW                 Total input power: current 13895 mW, average 15508 mW, maximum 21848 mW.
+
+7.1.2 Power Efficiency
+----------------------
+
+<1> Thor series module power mode
+
+The Jetson T5000 module on the Thor AGX developer kit supports four power modes: MAXN, 120W, 90W and 70W.
+For each mode, several configurations with various CPU and GPU frequencies, and a number of cores online are enabled.
+Detailed configuration of the Jetson T5000 (128GB) module, as defined in /etc/nvpmodel.conf, as below:
+
+Mode ID                            0               1               2               3
+Power Budget                       MAXN            120W            90W             70W
+Online CPU                         14              14              12              12
+CPU Max Frequency (MHz)            no cap          2601            2601            1998
+GPU Max Frequency (MHz)            no cap          1386            1530            1530
+Video Max Frequency (MHz)          no cap          1557            1692            1557
+PVA VPS Max frequency (MHz)        no cap          1215            1215            1215
+PVA AXI Max frequency (MHz)        no cap          909             909             909
+Memory Max frequency (MHz)         no cap          4266            4266            4266
+
+The default mode is id 1, and Power Budget is 120W.
+MAXN sets no frequency caps and represents the upper limit of the Jetson T5000 module, so it has no power budget.
+
+<2> Check current power mode
+
+If users want to check the current power mode, please run below command:
+
+root@<MACHINE>:~# /usr/sbin/nvpmodel -q
+NV Power Mode: 120W
+1
+
+<3> Change power mode
+
+If users want to change mode of Thor AGX module, please run below command:
+For example, change into mode 0.
+
+root@<MACHINE>:~# /usr/sbin/nvpmodel -m 0
+NVPM WARN: Reboot required for changing to this power mode: 0
+NVPM WARN: DO YOU WANT TO REBOOT NOW? enter YES/yes to confirm:
+yes
+NVPM WARN: rebooting..
+
+Note: The mode persists across power cycles and won't change unless nvpmodel is called again.
+
+7.1.3 Manage CPU State
+----------------------
+
+<1> List CPUs
+
+The Thor platform always boots from one CPU, called the boot CPU, which cannot be turned off. All other CPUs can be turned off.
+
+For example, the CPUs are listed in the directory /sys/devices/system/cpu/ of Thor AGX platform as below:
+root@<MACHINE>:~# ls -v /sys/devices/system/cpu | grep cpu[0-9]
+cpu0
+cpu1
+cpu2
+...
+
+<2> Check the state of a CPU
+
+root@<MACHINE>:~# cat /sys/devices/system/cpu/cpu0/online
+1
+
+<3> Turn on a CPU
+
+root@<MACHINE>:~# echo 1 > /sys/devices/system/cpu/cpu2/online
+Detected PIPT I-cache on CPU2
+GICv3: CPU2: found redistributor 20000 region 0:0x0000008146100000
+CPU2: Booted secondary processor 0x0000020000 [0x410fd830]
+
+<4> Turn off a CPU
+
+root@<MACHINE>:~# echo 0 > /sys/devices/system/cpu/cpu2/online
+psci: CPU2 killed (polled 0 ms)
+
+7.1.4 Change CPU Frequency
+--------------------------
+
+<1> To show the CPU lower boundary, upper boundary, and current frequency with below commands:
+
+root@<MACHINE>:~# cat /sys/devices/system/cpu/cpu1/cpufreq/cpuinfo_min_freq
+54000
+root@<MACHINE>:~# cat /sys/devices/system/cpu/cpu1/cpufreq/cpuinfo_max_freq
+2601000
+root@<MACHINE>:~# cat /sys/devices/system/cpu/cpu1/cpufreq/cpuinfo_cur_freq
+1998000
+
+<2> Get the available frequencies with below commands:
+
+root@<MACHINE>:~# cat /sys/devices/system/cpu/cpu1/cpufreq/scaling_available_frequencies
+54000 108000 162000 216000 270000 324000 378000 432000 486000 540000 594000 648000 702000 756000 810000 864000 918000
+972000 1026000 1080000 1134000 1188000 1242000 1296000 1350000 1404000 1458000 1512000 1566000 1620000 1674000 1728000
+1782000 1836000 1890000 1944000 1998000 2052000 2106000 2160000 2214000 2268000 2322000 2376000 2430000 2484000 2538000
+2592000 2601000
+
+<3> To change the CPU upper boundary with below commands:
+
+root@<MACHINE>:~# echo 1728000 > /sys/devices/system/cpu/cpu1/cpufreq/scaling_max_freq
+root@<MACHINE>:~# cat /sys/devices/system/cpu/cpu1/cpufreq/scaling_max_freq
+1728000
+
+<4> To change the CPU lower boundary with below commands:
+
+root@<MACHINE>:~# echo 216000 > /sys/devices/system/cpu/cpu1/cpufreq/scaling_min_freq
+
+<5> To set the static CPU frequency with below commands:
+
+root@<MACHINE>:~# echo 1728000 > /sys/devices/system/cpu/cpu1/cpufreq/scaling_min_freq
+root@<MACHINE>:~# echo 1728000 > /sys/devices/system/cpu/cpu1/cpufreq/scaling_max_freq
+
+Note: The values are in kHz and must be within cpuinfo_min_freq and cpuinfo_max_freq. The settings are lost
+      at reboot, and nvpmodel sets scaling_min_freq and scaling_max_freq again when the power mode changes
+      (972000 and 2601000 in the default 120W mode).
+
+7.1.5 Manage GPU Frequency Scaling
+----------------------------------
+
+The NVIDIA Thor GPU has two clock domains that are managed through the Linux
+devfreq framework:
+
+  gpu-gpc-0   compute and graphics                              /sys/class/devfreq/gpu-gpc-0/
+  gpu-nvd-0   multimedia (NVDEC, NVENC, OFA, NVJPG)             /sys/class/devfreq/gpu-nvd-0/
+
+Both domains use the nvhost_podgov governor by default, which changes the GPU
+frequency according to the load in order to reduce power consumption.
+
+<1> To show the governor and the available governors with below commands:
+
+root@<MACHINE>:~# cat /sys/class/devfreq/gpu-gpc-0/governor
+nvhost_podgov
+root@<MACHINE>:~# cat /sys/class/devfreq/gpu-gpc-0/available_governors
+nvhost_podgov tegra_wmark userspace performance simple_ondemand
+
+<2> To disable dynamic frequency scaling (maximum performance) with below commands:
+
+root@<MACHINE>:~# echo performance > /sys/class/devfreq/gpu-gpc-0/governor
+root@<MACHINE>:~# echo performance > /sys/class/devfreq/gpu-nvd-0/governor
+
+<3> To enable dynamic frequency scaling again with below commands:
+
+root@<MACHINE>:~# echo nvhost_podgov > /sys/class/devfreq/gpu-gpc-0/governor
+root@<MACHINE>:~# echo nvhost_podgov > /sys/class/devfreq/gpu-nvd-0/governor
+
+Note: with the real-time kernel the GPU dynamic frequency scaling is disabled.
+
+7.1.6 Change GPU Frequency
+--------------------------
+
+The GPU frequency limits depend on the active power mode.
+
+<1> To show the GPU lower boundary, upper boundary, and current frequency with below commands:
+
+root@<MACHINE>:~# cat /sys/class/devfreq/gpu-gpc-0/min_freq
+root@<MACHINE>:~# cat /sys/class/devfreq/gpu-gpc-0/max_freq
+root@<MACHINE>:~# cat /sys/class/devfreq/gpu-gpc-0/cur_freq
+
+Note: cur_freq can be 0 while the GPU is idle.
+
+<2> To list the available frequencies with below command:
+
+root@<MACHINE>:~# cat /sys/class/devfreq/gpu-gpc-0/available_frequencies
+
+<3> To change the GPU maximum frequency, select a power mode (see 7.1.2):
+
+root@<MACHINE>:~# nvpmodel -m <mode_id>
+
+7.1.7 EMC Dynamic Frequency Scaling
+-----------------------------------
+
+The EMC (memory) frequency is selected by the BPMP firmware between a lower and
+an upper boundary that can be changed through the devfreq interface.
+
+<1> To show the EMC lower boundary and upper boundary with below commands:
+
+root@<MACHINE>:~# cat /sys/class/devfreq/bwmgr/min_freq
+root@<MACHINE>:~# cat /sys/class/devfreq/bwmgr/max_freq
+
+<2> To change the EMC lower boundary with below command:
+
+root@<MACHINE>:~# echo <val> > /sys/class/devfreq/bwmgr/min_freq
+
+<3> To change the EMC upper boundary with below command:
+
+root@<MACHINE>:~# echo <val> > /sys/class/devfreq/bwmgr/max_freq
+
+<4> To set a static EMC frequency (disable EMC dynamic frequency scaling) with below command:
+
+root@<MACHINE>:~# cat /sys/class/devfreq/bwmgr/max_freq > /sys/class/devfreq/bwmgr/min_freq
+
+Note: capping the EMC maximum frequency below the memory bandwidth requested by
+the clients may cause functional failure.
+
+7.1.8 Jetson Clocks Tool
+------------------------
+
+NVIDIA provides the jetson_clocks.sh script to maximize Thor module performance by setting static max frequency to CPU, GPU, and EMC clocks.
+The script can also be used to show current clock settings, store current clock settings into a file, and restore clock settings from a file.
+
+root@<MACHINE>:~# jetson_clocks --help
+Maximize jetson performance by setting static max frequency to CPU, GPU and EMC clocks.
+Usage:
+jetson_clocks [options]
+  options,
+  --help, -h         show this help message
+  --show             display current settings
+  --fan              set PWM fan speed to maximal
+  --store [file]     store current settings to a file (default: ${HOME}/l4t_dfs.conf)
+  --restore [file]   restore saved settings from a file (default: ${HOME}/l4t_dfs.conf)
+  run jetson_clocks without any option to set static max frequency to CPU, GPU and EMC clocks.
+
+<1> To show the current settings with below commands:
+
+root@<MACHINE>:~# jetson_clocks --show
+
+<2> To store the current settings with below commands:
+
+root@<MACHINE>:~# jetson_clocks --store
+
+<3> To maximize performance with below commands:
+
+root@<MACHINE>:~# jetson_clocks
+
+<4> To restore the previous settings with below commands:
+
+root@<MACHINE>:~# jetson_clocks --restore
+
+7.2 System Monitoring Tool
+--------------------------
+
+JTOP is a system monitoring tool specifically designed for NVIDIA Thor platform. It provides real-time information about
+the platform's resource usage, including CPU, GPU, memory, disk, fan and engine. It also displays hardware temperatures, power consumption and frequency.
+JTOP is a user-friendly command-line tool that helps users understand and optimize the performance of applications running on NVIDIA Thor platform.
+
+<1> Run jtop tool
+
+Check the IP address of NVIDIA Thor platform, and then login platform with ssh command:
+
+	$ ssh root@<platform ip>
+
+Set essential environment variable with below command:
+
+	root@<MACHINE>:~# export TERM=xterm-256color
+
+Run "jtop" command:
+
+	root@<MACHINE>:~# jtop
+
+After running the jtop tool, there are some tab items at the bottom of screen.
+
+All Tab: It shows a comprehensive overview of your NVIDIA Thor platform's status and performance.
+         It consolidates a wide range of information to give users a complete picture of their system's health
+         and resource utilization.
+GPU Tab: It shows processes running on the GPU, GPU memory utilization, GPU core utilization, and temperature.
+CPU Tab: It shows the utilization and clock frequency of each CPU core.
+Memory Tab: It shows memory utilization information and allows adding swap space.
+Engine Tab: It shows the status of different hardware accelerator.
+Control Tab: It is able to control over the fan, power modes, and jetson_clocks.
+INFO Tab: It shows a centralized source of information about current NVIDIA Thor platform.
+
+7.3 CUDA
+--------
+
+<1> CUDA Introduction
+
+CUDA is a parallel computing platform that provides a framework for executing computations across thousands of parallel
+processing cores within an NVIDIA GPU.
+CUDA is a programming model that offers a programming interface for languages like C, C++, and Python, so that developers
+could write code that can be executed in parallel on the GPU.
+
+<2> Run CUDA sample
+
+WRlinux has integrated CUDA libs and some samples so that users can develop and run their CUDA applications conveniently.
+There are some cuda sample applications in directory /usr/bin/cuda-samples.
+For example, user can run the "simplePrintf" application with below commands:
+
+root@<MACHINE>:~# cd /usr/bin/cuda-samples
+root@<MACHINE>:/usr/bin/cuda-samples# ./simplePrintf
+
+GPU Device 0: "Ampere" with compute capability 8.7
+
+Device 0: "Thor" with Compute 8.7 capability
+printf() is called. Output:
+
+[3, 0]:         Value is:10
+......
+[3, 7]:         Value is:10
+[1, 0]:         Value is:10
+.....
+[1, 7]:         Value is:10
+[2, 0]:         Value is:10
+.....
+[2, 7]:         Value is:10
+[0, 0]:         Value is:10
+.....
+[0, 7]:         Value is:10
+
+The simplePrintf sample creates 32 threads running GPU cores parallel.
+
+7.4 3D Graphics
+---------------
+
+Run below command to check the Graphics performance of NVIDIA Thor platform:
+
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# es2gears_x11
+EGL_VERSION = 1.5
+vertex shader info:
+fragment shader info:
+info:
+302 frames in 5.0 seconds = 60.304 FPS
+301 frames in 5.0 seconds = 59.996 FPS
+300 frames in 5.0 seconds = 60.000 FPS
+301 frames in 5.0 seconds = 59.996 FPS
+
+7.5 Multimedia
+--------------
+
+7.5.1 Camera Preview
+--------------------
+
+In below link, NVIDIA lists all the camera module partners.
+https://marketplace.nvidia.com/en-us/enterprise/robotics-edge/?category=cameras&page=1&limit=15
+
+This section was tested with a NexiGo N60 FHD USB (UVC) webcam.
+
+<1> Connect the USB camera to J69 (USB Type-A) of NVIDIA Thor AGX platform
+
+    Note: the two USB Type-A ports of J69 share the bandwidth and the VBUS current (up to 2A in total).
+
+<2> Find the camera device node and check that it supports MJPG 1920x1080 at 30 fps
+
+root@<MACHINE>:~# v4l2-ctl --list-devices
+root@<MACHINE>:~# v4l2-ctl -d /dev/video0 --list-formats-ext
+
+The camera appears as two nodes (for example /dev/video0 and /dev/video1). Use the first one.
+
+<3> Run below command to start camera preview
+
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# gst-launch-1.0 v4l2src device=/dev/video0 ! 'image/jpeg, width=(int)1920, height=(int)1080, \
+                                       framerate=(fraction)30/1' ! jpegdec ! nvvidconv ! \
+                                       'video/x-raw(memory:NVMM), format=(string)NV12' ! nvegltransform ! nveglglessink -e
+
+Note: nvarguscamerasrc is for MIPI CSI cameras and does not work with a USB camera.
+
+7.5.2 Video decode
+------------------
+
+Deploy a H.264 mp4 video clip onto board, for example a short test clip:
+root@<MACHINE>:~# wget -O /tmp/test.mp4 "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4"
+
+And then run below command:
+
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# gst-launch-1.0 filesrc location=<filename.mp4> ! qtdemux ! queue ! h264parse ! nvv4l2decoder ! nv3dsink -e
+
+Note: nvegltransform is documented by NVIDIA for Jetson Orin only. On Thor it crashes (SIGSEGV) with the decoder output, so use
+      nv3dsink, or nveglglessink without nvegltransform.
+
+7.5.3 Video encode
+------------------
+
+This section was tested with the USB camera of section 7.5.1.
+
+<1> Capture data from camera and encode with below command:
+
+num-buffers=300 records 10 seconds at 30 fps.
+
+Only record data:
+root@<MACHINE>:~# gst-launch-1.0 -e v4l2src device=/dev/video0 num-buffers=300 ! \
+                                       'image/jpeg, width=(int)1920, height=(int)1080, framerate=(fraction)30/1' ! \
+                                       jpegdec ! nvvidconv ! 'video/x-raw(memory:NVMM), format=(string)I420' ! \
+                                       nvv4l2h264enc ! h264parse ! qtmux ! filesink location=/tmp/output.mp4
+
+Record data and preview:
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# gst-launch-1.0 -e v4l2src device=/dev/video0 num-buffers=300 ! \
+                                       'image/jpeg, width=(int)1920, height=(int)1080, framerate=(fraction)30/1' ! \
+                                       jpegdec ! tee name=t \
+                                       t. ! queue ! videoconvert ! autovideosink \
+                                       t. ! queue ! nvvidconv ! 'video/x-raw(memory:NVMM), format=(string)I420' ! \
+                                       nvv4l2h264enc ! h264parse ! qtmux ! filesink location=/tmp/output_preview.mp4
+
+<2> Play the recorded video clip with below command:
+
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# gst-launch-1.0 filesrc location=/tmp/output.mp4 ! qtdemux ! queue ! h264parse ! nvv4l2decoder ! nv3dsink -e
+
+7.5.4 Audio decode
+------------------
+
+If users want to verify audio feature of NVIDIA Thor platform, please connect a monitor that supports for sound playback function.
+
+<1> Play audio encoded with AAC from a mp4 file with below command:
+
+Deploy a mp4 clip that has an AAC audio track onto board, for example a short test clip:
+root@<MACHINE>:~# wget -O /tmp/test_audio.mp4 "https://download.samplelib.com/mp4/sample-5s.mp4"
+
+And then run below command:
+
+root@<MACHINE>:~# gst-launch-1.0 filesrc location=<filename.mp4> ! qtdemux name=demux demux.audio_0 ! queue ! avdec_aac ! audioconvert ! alsasink -e
+
+<2> Play a mp3 file with below command:
+
+root@<MACHINE>:~# gst-launch-1.0 filesrc location=<filename.mp3> ! mpegaudioparse ! avdec_mp3 ! audioconvert ! alsasink -e
+
+7.5.5 Audio and Video decode
+----------------------------
+
+Play audio and video from a mp4 file (H.264 video and AAC audio) at the same time with below command:
+
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# gst-launch-1.0 filesrc location=/tmp/test_audio.mp4 ! \
+                                       qtdemux name=demux \
+                                       demux.video_0 ! queue ! h264parse ! nvv4l2decoder ! nv3dsink \
+                                       demux.audio_0 ! queue ! avdec_aac ! audioconvert ! alsasink
+
+7.6 DeepStream
+--------------
+
+7.6.1 DeepStream Introduction
+-----------------------------
+
+DeepStream is a streaming analytic toolkit to build AI-powered applications.
+
+DeepStream takes the streaming data as input, from USB/CSI camera, video from file or streams over RTSP, and uses AI
+and computer vision to generate insights from pixels for better understanding the content of data stream.
+
+DeepStream consists of several hardware accelerator plugins that use accelerators such as VIC, GPU, DLA, NVDEC and NVENC.
+
+DeepStream builds on top of several NVIDIA libraries from the CUDA-X stack such as CUDA, TensorRT, NVIDIA® Triton™ Inference
+server and multimedia libraries. TensorRT accelerates the AI inference on NVIDIA GPU.
+
+7.6.2 DeepStream Demonstration
+------------------------------
+
+There will be 3 DeepStream demo applications, and they use the traffic video clips as input source.
+Based on DeepStream feature, the application can analyze the content of video clip, it can detect persons, cars, bikes, the type of cars,
+the brand of cars, the number of cars and the color of cars. The DeepStream feature is based on CUDA, TensorRT and Multimedia.
+So, if the DeepStream applications can work fine, it can prove the CUDA and Deep Learning features also work fine.
+
+<1> DeepStream Application-1
+
+It is a simple example that uses DeepStream element to detect cars, persons, and bikes on a given single H.264 stream.
+Run DeepStream Application-1 with below commands:
+
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# cd /opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test1
+root@<MACHINE>:/opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test1# \
+                          deepstream-test1-app /opt/nvidia/deepstream/deepstream-9.1/samples/streams/sample_720p.h264
+
+At the first time of running DeepStream application, it needs to spend some time to create engine from model files.
+When the DeepStream application starts executing, users can see that there are red color rectangle around the detected objects.
+This is because DeepStream finds persons, cars and bikes in the traffic video clip.
+
+<2> DeepStream Application-2
+
+The second DeepStream application is more powerful than the first one.
+Run DeepStream Application-2 with below commands:
+
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# cd /opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test2
+root@<MACHINE>:/opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test2# \
+                          deepstream-test2-app /opt/nvidia/deepstream/deepstream-9.1/samples/streams/sample_720p.h264
+
+At the first time of running DeepStream application, it needs to spend some time to create engine from model files.
+When the DeepStream application starts executing, user can see there are also red color rectangle around the detected objects.
+Besides detecting persons, cars, and bikes, users can also see some strings on the top red rectangle, which indicate
+the color, the brand, the type and the number of cars, such as the color is silvery, the brand is Toyota, Mercedes-Benz or Honda,
+the type is SUV.
+
+<3> DeepStream Application-3
+
+The third application shows that DeepStream can accept more than one video streams as input source. It can analyze multiple video
+streams at the same time, and show them with Multiview style on the screen.
+Run DeepStream Application-3 with below commands:
+
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# cd /opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test5
+root@<MACHINE>:/opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test5# \
+                          cp configs/test5_config_file_src_infer.txt configs/test5_config_file_src_infer_2src_h264.txt
+root@<MACHINE>:/opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test5# \
+                          sed -i \
+                            -e 's/^rows=2/rows=1/' \
+                            -e '/^\[source/,/^$/{ s/^type=3/type=2/; s|sample_1080p_h264.mp4|sample_720p.h264|; /^num-sources=/d; }' \
+                            -e '/^\[sink1\]/,/^$/{s/^enable=1/enable=0/;}' \
+                            configs/test5_config_file_src_infer_2src_h264.txt
+root@<MACHINE>:/opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test5# \
+                          deepstream-test5-app -c configs/test5_config_file_src_infer_2src_h264.txt -p 1
+
+Note: All the above DeepStream demonstrations need DP or HDMI monitor as output end, so please connect a kind of monitor before
+      starting your NVIDIA Thor platform.
+
+7.7 NVIDIA Container Toolkit
+----------------------------
+
+7.7.1 Introduction
+------------------
+
+NVIDIA Container Toolkit is a collection of libraries and utilities that enables users to build and run GPU-accelerated containers.
+It provides a way to expose NVIDIA GPUs to Linux containers, so they can be used for tasks like deep learning model training or
+other computationally intensive work.
+
+7.7.2 Container Demonstration
+-----------------------------
+
+In WRLinux NVIDIA Thor BSP, nvidia-container-toolkit packages are integrated by default.
+Users can run the official NVIDIA container with the steps below.
+
+<1> Set correct system time
+
+root@<MACHINE>:~# vim /etc/systemd/timesyncd.conf
+
+Add an NTP server under [Time], for example:
+NTP=pool.ntp.org
+
+root@<MACHINE>:~# systemctl restart systemd-timesyncd.service
+root@<MACHINE>:~# timedatectl timesync-status
+root@<MACHINE>:~# date
+
+<2> Network Access Permissions (Optional)
+
+Users need to make sure they can access the Internet. A root certificate authority or a network proxy may be needed
+for their network.
+
+Optional check that the registry is reachable:
+root@<MACHINE>:~# curl -sS -m 20 -I https://nvcr.io/v2/
+
+HTTP/1.1 401 Unauthorized means the registry is reachable.
+
+<3> Register the NVIDIA runtime and restart docker
+
+root@<MACHINE>:~# nvidia-ctk runtime configure --runtime=docker
+root@<MACHINE>:~# systemctl restart docker
+root@<MACHINE>:~# systemctl status docker
+root@<MACHINE>:~# docker info | grep -i runtime
+
+The output must list nvidia under Runtimes.
+
+<4> Pull NVIDIA container
+
+root@<MACHINE>:~# docker pull nvcr.io/nvidia/deepstream:9.1-samples-multiarch
+
+Note: the image needs about 16.2 GB of free disk space.
+
+Users can also pull other containers from:
+https://catalog.ngc.nvidia.com/orgs/nvidia/containers/deepstream
+
+<5> Run NVIDIA container
+
+root@<MACHINE>:~# export DISPLAY=:0
+root@<MACHINE>:~# xhost +local:
+root@<MACHINE>:~# docker run -it --rm --network=host --runtime nvidia -e DISPLAY=$DISPLAY \
+                             -v /tmp/.X11-unix/:/tmp/.X11-unix \
+                             -v /usr/lib/libnvcuvid.so:/usr/lib/libnvcuvid.so:ro \
+                             -v /usr/lib/libnvcuvid.so:/usr/lib/libnvcuvid.so.1:ro \
+                             -v /usr/lib/libnvidia-encode.so:/usr/lib/libnvidia-encode.so.1:ro \
+                             -w /opt/nvidia/deepstream/deepstream-9.1 \
+                             nvcr.io/nvidia/deepstream:9.1-samples-multiarch
+
+Note: the NVIDIA container runtime does not pass the GPU video codec libraries (libnvcuvid.so, libnvidia-encode.so)
+      into the container on Thor, so they are mounted from the host. Without them nvv4l2decoder fails with
+      "Error getting capabilities for device '/dev/v4l2-nvdec': It isn't a v4l2 driver".
+
+<6> Run DeepStream demo in container
+
+root@<MACHINE>:/opt/nvidia/deepstream/deepstream-9.1# cd /opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test1
+root@<MACHINE>:/opt/nvidia/deepstream/deepstream-9.1/sources/apps/sample_apps/deepstream-test1# deepstream-test1-app \
+                        /opt/nvidia/deepstream/deepstream-9.1/samples/streams/sample_720p.h264
+
+The first run builds the TensorRT engine before the video starts. The run ends with End of stream.
+
+After exiting the container, turn X access control back on:
+root@<MACHINE>:~# xhost -
+
+
+7.8 CAN bus
+-----------
+
+**STATUS: NVIDIA supported**
+
+7.8.1 CAN bus connection layout
+-------------------------------
+
+The Jetson T5000 module has 4 CAN controllers. The developer kit exposes 2 of them (CAN0 and CAN1,
+mttcan@81102f0000 and mttcan@8110300000) on the J47 header. The CAN bus bit rate
+can be configured from 10 kbps to 1 Mbps, and the data bit rate can reach 8 Mbps. The CAN clock rate is fixed at 40 MHz.
+
+The NVIDIA Jetson AGX Thor Developer Kit has built-in CAN transceivers, so no external transceiver is needed.
+The CAN pins are on J47 (2x13 pin header):
+
+    +-----+---------------+---------------------------------+
+    | Pin | Signal        | Description                     |
+    +-----+---------------+---------------------------------+
+    |  3  | FSI_CAN0_H    | CAN0 CAN_H (high) line          |
+    |  5  | FSI_CAN0_L    | CAN0 CAN_L (low) line           |
+    |  4  | FSI_CAN0_TERM | CAN0 bus termination            |
+    |  7  | FSI_CAN1_H    | CAN1 CAN_H (high) line          |
+    |  9  | FSI_CAN1_L    | CAN1 CAN_L (low) line           |
+    |  8  | FSI_CAN1_TERM | CAN1 bus termination            |
+    +-----+---------------+---------------------------------+
+
+CAN_H and CAN_L are the two wires of the differential CAN bus. To connect another CAN device, connect CAN_H to CAN_H
+and CAN_L to CAN_L.
+
+<1> For CAN0 bus termination, short pin 3 (FSI_CAN0_H) and pin 4 (FSI_CAN0_TERM) of J47.
+    For CAN1 bus termination, short pin 7 (FSI_CAN1_H) and pin 8 (FSI_CAN1_TERM) of J47.
+
+<2> To connect CAN0 and CAN1 to each other (loopback connection) with below layout:
+
+        CAN0 pins of J47                   CAN1 pins of J47
+    -------------------------          -------------------------
+    | FSI_CAN0_H  (pin 3)   |----------| FSI_CAN1_H  (pin 7)   |
+    | FSI_CAN0_L  (pin 5)   |----------| FSI_CAN1_L  (pin 9)   |
+    -------------------------          -------------------------
+
+Note: The CAN device tree nodes are enabled by default and the pins are configured for CAN functionality by default,
+      so no pinmux update is needed on Thor. For details, please refer to below link:
+      https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/HR/ControllerAreaNetworkCan.html
+
+Note: The pin names in the table above follow the NVIDIA Jetson Linux Developer Guide. The NVIDIA Jetson Thor Module Carrier
+      Board Product Specification (SP-12533-001 v1.2) lists the same pins of J47 as the data signals of the CAN
+      transceivers (pin 3: CAN0 data out, pin 5: CAN0 data in, pin 7: CAN1 data out, pin 9: CAN1 data in), and lists no
+      function for pin 4 and pin 8.
+
+7.8.2 CAN bus data communication
+--------------------------------
+
+<1> Set pinmux CAN ports with below commands:
+
+Set CAN0 In pin
+root@<MACHINE>:~# devmem2 0x8110310000
+root@<MACHINE>:~# devmem2 0x8110310000 h 0xc458
+
+Set CAN0 Out pin
+root@<MACHINE>:~# devmem2 0x8110310020
+root@<MACHINE>:~# devmem2 0x8110310020 h 0xc400
+
+Set CAN1 In pin
+root@<MACHINE>:~# devmem2 0x8110311000
+root@<MACHINE>:~# devmem2 0x8110311000 h 0xc458
+
+Set CAN1 Out pin
+root@<MACHINE>:~# devmem2 0x8110311020
+root@<MACHINE>:~# devmem2 0x8110311020 h 0xc400
+
+<2> Reload CAN driver below commands:
+root@<MACHINE>:~# modprobe -r mttcan
+root@<MACHINE>:~# modprobe mttcan
+
+<3> Setup can0 and can1 with below command:
+root@<MACHINE>:~# ip link set can0 up type can bitrate 500000 dbitrate 1000000 berr-reporting on fd on
+root@<MACHINE>:~# ip link set can1 up type can bitrate 500000 dbitrate 1000000 berr-reporting on fd on
+root@<MACHINE>:~# ifconfig
+
+<4> Data communication
+
+Data send(can1) and receive(can0)
+
+Dump data with can0
+root@<MACHINE>:~# candump can0 &
+
+Send a frame to can1 with CAN ID 123 and data "abcdabcd"
+root@<MACHINE>:~# cansend can1 123#abcdabcd
+
+Send a FD frame to can1 with CAN ID 123, flag bit 1, and data "abcdabcd"
+root@<MACHINE>:~# cansend can1 123##1abcdabcd
+
+Use cangen tool to generate CAN frame
+root@<MACHINE>:~# cangen can1
+
+<5> Check data sending and receiving on can0 and can1 with below command:
+root@<MACHINE>:~# ip -details -statistics link show can0
+root@<MACHINE>:~# ip -details -statistics link show can1
+
+7.9 Wi-Fi/BT
+------------
+
+A Wi-Fi/BT module is installed on the NVIDIA Thor platform as below:
+AW-CB375NF Dual-Band Wireless NIC, 2.4G/5GHz Dual-Band WiFi 5, RTL8822CE-CG Core, Bluetooth 5.0, Supports BLE
+Introduction link: https://www.waveshare.com/wireless-aw-cb375nf.htm
+
+7.9.1 Wi-Fi Demonstration
+-------------------------
+
+<1> Set up Wi-Fi module with below command:
+
+Connect to open network with below command:
+root@<MACHINE>:~# ifconfig wlP1p1s0 up
+root@<MACHINE>:~# iw wlP1p1s0 scan
+root@<MACHINE>:~# iw dev wlP1p1s0 connect <AP essid>
+root@<MACHINE>:~# iw dev wlP1p1s0 link
+root@<MACHINE>:~# dhcpcd wlP1p1s0
+
+Connect to encrypted network with below command:
+root@<MACHINE>:~# ifconfig wlP1p1s0 up
+root@<MACHINE>:~# iw wlP1p1s0 scan
+root@<MACHINE>:~# wpa_passphrase <AP SSID> <AP password> > /etc/wpa_supplicant.conf
+root@<MACHINE>:~# wpa_supplicant -B -i wlP1p1s0 -c /etc/wpa_supplicant.conf
+root@<MACHINE>:~# iw dev wlP1p1s0 link
+root@<MACHINE>:~# dhcpcd wlP1p1s0
+
+<2> Ping AP with below command:
+
+root@<MACHINE>:~# ping <AP address> -I wlP1p1s0 -c 5
+
+7.9.2 BT Demonstration
+----------------------
+
+<1> Setup BT module with below command:
+
+root@<MACHINE>:~# hciconfig hci0 up
+root@<MACHINE>:~# hcitool -i hci0 scan
+root@<MACHINE>:~# hcitool cc <BT MAC address>
+root@<MACHINE>:~# hcitool con
+
+<2> Ping remote BT device with below command:
+
+root@<MACHINE>:~# l2ping -c 5 <BT MAC address>
+
+7.10 USB
+--------
+
+7.10.1 USB Host
+---------------
+
+There are 2 USB Type-A ports (USB 3.2 Gen 2, 10Gbps) on the NVIDIA Thor AGX board (the stacked connector J69), they both work in
+USB host mode. Users can connect USB disk, mouse, keyboard and other USB device to any of them.
+
+Note: the two USB Type-A ports share the bandwidth and the VBUS current (up to 2A in total).
+
+7.10.2 USB OTG
+--------------
+
+There are 2 USB Type-C ports (J81 and J82) on the IO side of the NVIDIA Thor AGX board. Both support USB host mode
+(USB 3.2 Gen 1, 5Gbps), USB device mode and USB power input (PD sink, up to 140W).
+
+The USB Type-C port next to the HDMI connector (J81) also supports the Force Recovery Mode and is the port
+to connect to the host PC to flash the board. Connect the USB Type-C power supply to the other
+USB Type-C port (J82). A third USB Type-C port, the debug port, is behind the lid cover.
+
+Note: only one of the two USB Type-C ports can work in USB device mode at a time.
+
+<1> Work as USB host mode
+
+When users connect USB disk, mouse, keyboard and other USB devices to the USB Type-C port, these USB
+devices are detected normally.
+
+<2> Work as USB device mode
+
+When users connect the USB Type-C port with Host PC, it can work in USB device mode.
+For example, NVIDIA Thor board can work as USB disk.
+Insert a USB disk into a USB Type-A port of the NVIDIA Thor board, and then run below command:
+
+root@<MACHINE>:~# modprobe g_mass_storage file=/dev/sdaX stall=0 removable=1
+
+After running above command, there will be a USB disk detected on Host PC.
+
+Note: Set a reasonable number for 'X' to use expected USB partition.
+
+7.11 NVME card
+--------------
+
+There is a M.2 M-Key slot(J103) on the NVIDIA Thor AGX board, and a 1TB NVMe SSD is pre-installed in it.
+The system boots from this NVMe SSD. Check it with below commands:
+
+	root@<MACHINE>:~# lspci -tv | grep -i nvme
+	-[0005:00]---00.0-[01-ff]----00.0  Sandisk Corp WD PC SN5000S M.2 2280 NVMe SSD (DRAM-less)
+
+	root@<MACHINE>:~# lsblk /dev/nvme0n1
+	NAME         MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS
+	nvme0n1      259:0    0 953.9G  0 disk
+	|-nvme0n1p1  259:1    0    25G  0 part /
+	|-nvme0n1p2  259:2    0    25G  0 part
+	|-nvme0n1p3  259:3    0    80M  0 part
+	|-nvme0n1p4  259:4    0   768K  0 part
+	|-nvme0n1p5  259:5    0   512M  0 part /boot/efi
+	|-nvme0n1p6  259:6    0 384.8M  0 part
+	|-nvme0n1p7  259:7    0    80M  0 part
+	|-nvme0n1p8  259:8    0   768K  0 part
+	|-nvme0n1p9  259:9    0   512M  0 part
+	|-nvme0n1p10 259:10   0 384.8M  0 part
+	|-nvme0n1p11 259:11   0   400M  0 part
+	`-nvme0n1p12 259:12   0   335M  0 part
+
+7.12 PCIe
+---------
+
+The PCIe controllers on NVIDIA Thor platform work as Root Port by default. NVIDIA documents that all the
+controllers support up to Gen5 speed, and that C1 and C2 support up to x1, C3 up to x2, C4 up to x8 and C5 up to x4.
+
+<1> List the PCIe devices with below command:
+
+root@<MACHINE>:~# lspci -tv
+-[0000:00]---00.0-[01-ff]----00.0  NVIDIA Corporation GB10B [Jetson AGX Thor]
+-[0001:00]---00.0-[01-ff]----00.0  Realtek Semiconductor Co., Ltd. RTL8852CE PCIe 802.11ax Wireless Network Controller
+-[0002:00]---00.0-[01-ff]----00.0  Realtek Semiconductor Co., Ltd. RTL8126 5GbE Controller
+-[0005:00]---00.0-[01-ff]----00.0  Sandisk Corp WD PC SN5000S M.2 2280 NVMe SSD (DRAM-less)
+
+The first number of each line is the PCI domain: 0001 is the Wi-Fi card, 0002 is the 5GbE controller,
+and 0005 is the NVMe SSD of section 7.11.
+
+<2> Check the link speed and width of a device with below command.
+    <domain:bus:dev.fn> is the address of the device, for example 0005:01:00.0 for the NVMe SSD:
+
+root@<MACHINE>:~# lspci -vvv -s 0005:01:00.0 | grep -E "LnkCap:|LnkSta:"
+                LnkCap: Port #0, Speed 16GT/s, Width x4, ASPM L1, Exit Latency L1 <8us
+                LnkSta: Speed 16GT/s, Width x4
+
+LnkCap is the maximum link speed and width supported by the device, and LnkSta is the speed and width negotiated now.
+The negotiated link of the devices is as below. Each device runs at the maximum speed and width it supports:
+
+  0001:01:00.0  Wi-Fi (RTL8852CE)       LnkSta: Speed 5GT/s, Width x1
+  0002:01:00.0  5GbE (RTL8126)          LnkSta: Speed 8GT/s, Width x1
+  0005:01:00.0  NVMe SSD                LnkSta: Speed 16GT/s, Width x4
+
+<3> Check the ASPM (Active State Power Management) policy with below command.
+    The policy in square brackets is the current one:
+
+root@<MACHINE>:~# cat /sys/module/pcie_aspm/parameters/policy
+[default] performance powersave powersupersave
+
+To change the policy, run one of below commands:
+
+root@<MACHINE>:~# echo powersave > /sys/module/pcie_aspm/parameters/policy
+root@<MACHINE>:~# echo powersupersave > /sys/module/pcie_aspm/parameters/policy
+root@<MACHINE>:~# echo performance > /sys/module/pcie_aspm/parameters/policy
+
+powersave enables L1, powersupersave enables L1 and L1 substates, and performance disables ASPM.
+
+Note: for details about the PCIe controllers and the UPHY lane configuration, please refer to below link:
+      https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/HR/JetsonModuleAdaptationAndBringUp/JetsonThorAdaptationBringUp.html
+
+7.13 OP-TEE
+-----------
+
+7.13.1 Building OP-TEE OS
+-------------------------
+
+Currently, OP-TEE feature is supported by default. When users build BSP project referring to section 4,
+the optee-os(BL32 image) is built automatically, and can be deployed into system referring to section 5.
+
+7.13.2 OP-TEE Verification
+--------------------------
+
+Run below command to validate the OP-TEE feature with highest level 15. The regression_1024 (TPM event
+log) and regression_1041 (fTPM) tests depend on the fTPM feature and are excluded.
+
+	# xtest -l 15 -x 1024 -x 1041
+
+	Theoretically, all the test cases should be passed, and users will get below test result.
+
+	340116 subtests of which 0 failed
+	140 test cases of which 0 failed
+	3 test cases were skipped
+	TEE test application done!
+
+7.14 System Redundancy
+----------------------
+
+NVIDIA Thor platform supports A/B redundant boot, the system maintains two copies (slots) of bootloader
+firmware and the root filesystem, allowing automatic rollback if one of the 2 slots fails to boot.
+
+7.14.1 A/B Slot Layout
+----------------------
+
+The NVIDIA Thor platform uses a shadow copy mechanism to enable redundant boot. Each firmware component in
+the boot chain is stored in two copies, commonly referred to as Slot A and Slot B. At boot time, the Boot ROM
+and subsequent boot stages select the correct slot based on runtime state, ensuring the system boots from a
+known-good copy. The one exception is the BR-BCT (Boot ROM Boot Configuration Table), which exists as a single
+instance at a fixed storage location. The BR-BCT serves as the root entry for the Boot ROM and contains pointers
+to both Slot A and Slot B, enabling the A/B selection for all subsequent components.
+
+This two-slot implementation is as follows:
+
+	┌──────────────────────┐  ┌──────────────────────┐
+	│      Slot A (0)      │  │      Slot B (1)      │
+	├──────────────────────┤  ├──────────────────────┤
+	│  A_mb1               │  │  B_mb1               │
+	├──────────────────────┤  ├──────────────────────┤
+	│  ......              │  │  ......              │
+	├──────────────────────┤  ├──────────────────────┤
+	│  A_mb2               │  │  B_mb2               │
+	├──────────────────────┤  ├──────────────────────┤
+	│  ......              │  │  ......              │
+	├──────────────────────┤  ├──────────────────────┤
+	│  A_cpu-bootloader    │  │  B_cpu-bootloader    │
+	└──────────────────────┘  └──────────────────────┘
+
+7.14.2 Boot Control
+-------------------
+
+nvbootctrl is the userspace CLI tool for managing A/B redundant boot slots on the NVIDIA Thor platform.
+It can be used to dump the slot information, set the active slot and so on. Detailed information as below:
+
+	root@<MACHINE>:~# nvbootctrl
+	nvbootctrl - command-line wrapper for the boot_control HAL.
+
+	Usage:
+	  nvbootctrl [Options] Command
+
+	Options:
+	  -t <target>                    - target available: bootloader or rootfs. Default: bootloader.
+
+	Commands:
+	  get-number-slots               - Prints number of slots.
+	  get-current-slot               - Prints currently running SLOT.
+	  set-active-boot-slot SLOT      - On next boot, load and execute SLOT.
+	  dump-slots-info                - Prints info for slots.
+	  verify                         - Verify the bootloader and rootfs boot.
+	  verify-bl                      - Verify the bootloader boot only.
+	  is-rootfs-ab-enabled           - Rootfs only. Return 0 if rootfs A/B is disabled;
+	                                 - Return 1 if rootfs A/B is enabled, current slot is A;
+	                                 - Return 2 if rootfs A/B is enabled, current slot is B;
+
+	SLOT parameter is the zero-based slot-number.
+
+Note: When running nvbootctrl command with is-rootfs-ab-enabled to check whether rootfs A/B is enabled,
+      it needs to echo the return value explicitly as below, because nvbootctrl doesn't show any information
+      in shell terminal windows.
+      root@<MACHINE>:~# nvbootctrl -t rootfs is-rootfs-ab-enabled; echo $?
+
+<1>. Switch Boot Slot
+
+Run below command to check current running slot.
+
+	root@<MACHINE>:~# nvbootctrl get-current-slot
+    0
+
+Run below command to set active slot for next boot, and then reboot.
+
+	root@<MACHINE>:~# nvbootctrl set-active-boot-slot 1
+	root@<MACHINE>:~# reboot
+
+During system restarts, some log information as below can indicate system boots up from slot 1.
+
+	[0000.068] I> MB1 (version: 0.25.1.1-t264-75019003-d9a316ff)
+	......
+	[0000.327] I> Loading MEMBCT
+	[0000.329] I> Slot: 1
+	......
+	[0001.854] I> Loading MB2
+	[0001.856] I> Slot: 1
+	......
+	I> MB2 (version: 0.0.0.0-t264-75019003-51d6d425-06Aug26-215119-0700)
+	......
+	I> Partition name: B_tsec-fw
+	......
+
+After system boots up completely, check current running slot with below command.
+
+	root@<MACHINE>:~# nvbootctrl get-current-slot
+    1
+
+After system boots up completely, check current mounted rootfs with below command.
+
+	root@<MACHINE>:~# blkid
+	......
+   /dev/nvme0n1p2: UUID="69429553-899e-462d-95e4-3a5ba68c6b9d" BLOCK_SIZE="4096" TYPE="ext4" PARTLABEL="APP_b" PARTUUID="1d99871a-ea5c-4a32-bd84-5e1bd8db9136"
+	......
+   /dev/nvme0n1p1: UUID="69429553-899e-462d-95e4-3a5ba68c6b9d" BLOCK_SIZE="4096" TYPE="ext4" PARTLABEL="APP" PARTUUID="235cb888-b4d3-461b-9086-1e4b0e780831"
+	......
+
+	root@<MACHINE>:~# mount
+	......
+	/dev/nvme0n1p2 on / type ext4 (rw,relatime)
+
+For more information about the A/B boot slots, the slot status and the nvbootctrl tool, refer to
+the NVIDIA Jetson Linux Developer Guide, section "Update and Redundancy":
+https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/SD/Bootloader/UpdateAndRedundancy.html
+
+7.15 System Update
+------------------
+
+The NVIDIA Thor platforms support a comprehensive system update framework based on the A/B redundancy architecture.
+The system maintains two complete sets of boot partitions (Slot A and Slot B), allowing safe updates to the inactive
+slot while the active slot continues running.
+
+Take NVIDIA Thor AGX platform as an example, in order to update the full system, user needs to follow the instructions
+in the next three sections step by step.
+
+7.15.1 Update kernel image and dtb
+----------------------------------
+
+On the NVIDIA Thor platform, the UEFI L4T Launcher boots up system with /boot/extlinux/extlinux.conf,
+which specifies the kernel image, the dtb and the initrd on the rootfs:
+
+	LINUX /boot/Image
+	FDT /boot/dtb/tegra264-p4071-0000+p3834-0008-nv.dtb
+	INITRD /boot/initrd
+
+So the kernel image and dtb are updated by replacing these files in /boot of the rootfs. Detailed update steps as below:
+
+<1>. Get kernel image and dtb
+
+	User can get the kernel image and dtb in <project-path>/build/tmp/deploy/images/nvidia-thor-agx/
+	kernel image: Image
+	dtb: devicetree/tegra264-p4071-0000+p3834-0008-nv.dtb
+
+	Note: The kernel image, the initrd (/boot/initrd) and the kernel modules (/lib/modules/<kernel version>) need to
+	      come from the same build. If the kernel version changes, they MUST be updated together.
+
+<2>. Back up /boot on target platform
+
+	root@<MACHINE>:~# tar czf /root/boot-backup.tgz -C / boot
+	root@<MACHINE>:~# sync
+
+<3>. Copy kernel image and dtb to target platform
+
+	Example command as below:
+
+	root@<MACHINE>:~# scp <user name>@<host ip>:<host path>/Image /root
+	root@<MACHINE>:~# scp <user name>@<host ip>:<host path>/tegra264-p4071-0000+p3834-0008-nv.dtb /root
+
+<4>. Replace kernel image and dtb in /boot
+
+	root@<MACHINE>:~# cp /root/Image /boot/Image
+	root@<MACHINE>:~# cp /root/tegra264-p4071-0000+p3834-0008-nv.dtb /boot/dtb/
+	root@<MACHINE>:~# sync
+
+<5>. Reboot and verify kernel image and dtb
+
+	root@<MACHINE>:~# reboot
+
+	After system boots up, check the kernel version and compare the checksums with the ones of the files on host.
+
+	root@<MACHINE>:~# uname -a
+	root@<MACHINE>:~# md5sum /boot/Image /boot/dtb/tegra264-p4071-0000+p3834-0008-nv.dtb
+
+
+7.15.2 Update rootfs
+--------------------
+
+There are 2 partitions(APP and APP_b) used to store rootfs. Detailed steps as below:
+
+<1>. Get rootfs
+
+	After building project, the rootfs image is located at
+	<project-path>/build/tmp/deploy/images/nvidia-thor-agx/wrlinux-image-std-sato-nvidia-thor-agx.rootfs.ext4
+
+<2>. Copy rootfs to target platform
+
+	Example command as below:
+
+	root@<MACHINE>:~# scp <user name>@<host ip>:<host path>/wrlinux-image-std-sato-nvidia-thor-agx.rootfs.ext4 /tmp
+
+<3>. Burn rootfs image
+
+	If system boots up from slot 0, user can burn APP_b with below commands:
+
+	root@<MACHINE>:~# dd if=/tmp/wrlinux-image-std-sato-nvidia-thor-agx.rootfs.ext4 of=/dev/disk/by-partlabel/APP_b bs=4M status=progress conv=fsync
+
+<4>. Verify rootfs
+
+	After burning rootfs, switch slot 1 as the booting slot for next time.
+
+	root@<MACHINE>:~# nvbootctrl set-active-boot-slot 1
+	root@<MACHINE>:~# reboot
+
+	After system boots up from slot 1 again, check the specific content.
+
+7.15.3 Update bootloader
+------------------------
+
+For NVIDIA Thor platform, bootloader image includes MB1, MB2, UEFI, BPMP, OP-TEE, and other co-processor firmware stored on QSPI NOR flash.
+It is updated with UEFI Capsule update mechanism that maintains two sets of bootloader partitions on the QSPI NOR flash. The bootloader
+capsule file(tegra-bl.cap) is generated by tegra-uefi-capsules recipe. In order to update bootloader, The capsule file should be placed
+on the ESP partition under EFI/UpdateCapsule/ directory, and then use OsIndications EFI variable to trigger UEFI to process the capsule
+file on the next boot. This is the only method available for QSPI firmware updates, as the QSPI flash is protected by a hardware firewall
+and is not accessible from the Linux kernel.
+
+If system boots up from slot 0, detailed update steps as below:
+
+<1>. Deploy bootloader capsule file to ESP partition
+
+	root@<MACHINE>:~# mkdir -p /boot/efi/EFI/UpdateCapsule
+	root@<MACHINE>:~# cp /opt/nvidia/UpdateCapsule/tegra-bl.cap /boot/efi/EFI/UpdateCapsule/
+	root@<MACHINE>:~# sync
+
+<2>. Trigger UEFI to process the capsule file
+
+	Set OsIndications EFI variable
+
+	Option 1:
+	root@<MACHINE>:~# cd /sys/firmware/efi/efivars/
+	root@<MACHINE>:~# printf "\x07\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00" > /tmp/var_tmp.bin
+	root@<MACHINE>:~# dd if=/tmp/var_tmp.bin of=OsIndications-8be4df61-93ca-11d2-aa0d-00e098032b8c bs=12;sync
+
+	Option 2:
+	root@<MACHINE>:~# oe4t-set-uefi-OSIndications
+
+	Restart system
+
+	root@<MACHINE>:~# reboot
+
+<3>. Verify bootloader update
+
+	During system boots up, UEFI will update firmware images into QSPI flash, and then switch to slot 1 automatically.
+	After a successful capsule update, the nv_update_verifier service runs nvbootctrl verify command to check the capsule update
+	status, confirm the new firmware boots up successfully and mark the boot slot as good. If the new firmware fails to boot, UEFI
+	will roll back to the previous slot automatically.
+	The capsule update status can be checked with below command:
+
+	root@<MACHINE>:~# nvbootctrl get-current-slot
+	1
+
+	root@<MACHINE>:~# nvbootctrl dump-slots-info
+	Current version: 39.2.1
+	Capsule update status: 0
+	Current bootloader slot: A
+	Active bootloader slot: A
+	num_slots: 2
+	slot: 0,             status: normal
+	slot: 1,             status: normal
+
+	About Capsule update status, detailed meaning as below:
+	0: No capsule update performed
+	1: Capsule update successful - firmware updated and booted from new slot
+	2: Capsule installed successfully but boot from new firmware failed - rolled back to previous slot
+	3: Capsule installation failed - firmware was not written
+
+
+8. References
+=============
+
+[1] https://docs.nvidia.com/jetson/agx-thor-devkit/user-guide/latest/index.html
+[2] https://docs.nvidia.com/jetson/agx-thor-devkit/user-guide/latest/hardware_layout.html
+[3] https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/index.html
+[4] https://developer.nvidia.com/embedded/jetpack
+[5] https://developer.nvidia.com/embedded/jetson-linux
+[6] https://developer.nvidia.com/embedded/downloads#?search=Jetson%20AGX%20Thor%20Developer%20Kit%20Carrier%20Board%20Specification
+[7] https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/HR/JetsonModuleAdaptationAndBringUp/JetsonThorAdaptationBringUp.html
+[8] NVIDIA Jetson Thor Series Modules Data Sheet (DS-11945-001)
+[9] NVIDIA Jetson Thor Developer Kit Carrier Board (P4071), see [11] and [12]
+[10] https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/AT/JetsonLinuxDevelopmentTools/TegrastatsUtility.html
+[11] https://developer.nvidia.com/embedded/downloads#?search=Jetson%20Thor%20Module%20Carrier%20Board%20Product%20Specification
+[12] https://developer.nvidia.com/embedded/downloads#?search=Jetson%20Thor%20Developer%20Kit%20Carrier%20Board%20Design%20Files
+[13] https://developer.nvidia.com/embedded/downloads#?search=Jetson%20Thor%20Series%20Modules%20Interface%20Design%20Guide
+
+
+9. Known Issues
+===============
+
+9.1 dm-verity Limitation
+------------------------
+So far, nvidia-thor BSP doesn't support dm-verity feature. In other words, when setting up nvidia-thor BSP
+project, template parameter can't include feature/dm-verity.
+If customer wants to support dm-verity feature on NVIDIA Thor platform, please connect with WR Support.
